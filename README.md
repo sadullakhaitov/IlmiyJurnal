@@ -36,6 +36,21 @@ php -S 127.0.0.1:8080 index.php
 Brauzerda `http://127.0.0.1:8080` ni oching — o'rnatuvchi chiqadi. SQLite'ni tanlang, administrator
 ma'lumotlarini kiriting va **O'rnatish** tugmasini bosing.
 
+## Brauzerda sinab ko'rish (GitHub Codespaces)
+
+Kompyuterga hech narsa o'rnatmasdan, to'liq ishlaydigan saytni ochish mumkin:
+
+1. GitHub'da repozitoriyani oching va kerakli branchni tanlang.
+2. Yashil **Code** tugmasi → **Codespaces** yorlig'i → **Create codespace on ...** ni bosing.
+3. 1–2 daqiqa kuting. Sayt yangi brauzer oynasida o'zi ochiladi. Ochilmasa, pastdagi **Ports** yorlig'ida
+   8080 qatoridagi globus belgisini bosing.
+4. Birinchi ochilishda o'rnatuvchi chiqadi: **SQLite** ni tanlang, administrator email va parolini kiriting,
+   «Namuna jurnallar» belgisini qoldiring va **O'rnatish** ni bosing.
+
+Codespace'ni ishlatib bo'lgach, github.com/codespaces sahifasida uni to'xtating (bepul limit: oyiga ~60 soat).
+Sayt manzili sizning GitHub hisobingizga bog'langan: boshqalar uni ochishi uchun Ports yorlig'ida 8080 portini
+**Public** qilish kerak.
+
 ## Serverga joylash
 
 Batafsil qo'llanma: [docs/DEPLOY.md](docs/DEPLOY.md). Qisqasi:
