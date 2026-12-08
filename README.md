@@ -1,0 +1,83 @@
+# IlmiyJurnal — Buxoro davlat universiteti ilmiy jurnallar platformasi
+
+Ilmiy jurnallarni onlayn yuritish uchun yengil platforma: maqola qabul qilish, ikki tomonlama yashirin taqriz,
+tahririyat qarorlari, to'lovlar, nashr va ochiq arxiv. Uch tilli (o'zbek, rus, ingliz).
+
+**Texnologiya:** sof PHP 8.1+ (framework yo'q), SQLite yoki MySQL. Composer, Node.js va terminal shart emas —
+istalgan oddiy (shu jumladan bepul) PHP hostingda ishlaydi.
+
+## Imkoniyatlar
+
+| Bo'lim | Nima qiladi |
+|---|---|
+| **Ochiq sayt** | Bosh sahifa, jurnallar, jurnal sahifasi (haqida, talablar, tahrir hay'ati), sonlar arxivi, maqola sahifasi, PDF, qidiruv, xizmatlar, statik sahifalar |
+| **Muallif** | Ro'yxatdan o'tish, maqola yuborish (bir nechta muallif, fayl), holatni kuzatish, tahrirlangan variant yuborish, to'lov cheki yuklash, xizmat buyurtma qilish, bildirishnomalar |
+| **Taqrizchi** | Tayinlangan maqolalar, yashirin taqriz formasi (tavsiya, muallif va muharrir uchun izohlar, fayl), rad etish |
+| **Muharrir** | O'z jurnallari maqolalari, taqrizchi tayinlash, qaror (taqrizga, tuzatishga, qabul, rad), sonni tanlab nashr etish (sahifalar, DOI, yakuniy PDF) |
+| **Admin** | Jurnallar, sonlar, foydalanuvchilar va rollar, to'lovlarni tasdiqlash, buyurtmalar, xizmatlar, sahifalar, sayt sozlamalari |
+| **SEO** | Har sahifada `meta description`, Open Graph, `hreflang`, `canonical`; maqolalarda Google Scholar (`citation_*`) teglari; `sitemap.xml`, `robots.txt` |
+| **Xavfsizlik** | CSRF himoyasi, parollar `password_hash`, tayyorlangan SQL so'rovlar, fayllar veb-papkadan tashqarida, fayl turini tekshirish, rollar bo'yicha huquqlar |
+
+### Maqola yo'li
+
+```
+Yangi ──▶ Taqrizda ──▶ Qabul qilindi ──▶ (to'lov tasdiqlanadi) ──▶ Chop etildi
+  │  ▲         │  │
+  │  └ Tuzatish ◀┘  └──▶ Rad etildi
+  └─────────────────────▶ Rad etildi
+```
+
+## Tez boshlash (kompyuterda)
+
+```bash
+php -S 127.0.0.1:8080 index.php
+```
+
+Brauzerda `http://127.0.0.1:8080` ni oching — o'rnatuvchi chiqadi. SQLite'ni tanlang, administrator
+ma'lumotlarini kiriting va **O'rnatish** tugmasini bosing.
+
+## Serverga joylash
+
+Batafsil qo'llanma: [docs/DEPLOY.md](docs/DEPLOY.md). Qisqasi:
+
+1. Barcha fayllarni hostingning `htdocs` / `public_html` papkasiga yuklang.
+2. Saytni oching — o'rnatuvchi ishga tushadi.
+3. Admin panelda **Sozlamalar** bo'limida manzil, telefon, email va **to'lov rekvizitlari**ni kiriting.
+
+## Papkalar tuzilmasi
+
+```
+index.php            yagona kirish nuqtasi
+app/
+  bootstrap.php      ishga tushirish
+  routes.php         barcha manzillar
+  controllers/       mantiq (Public, Auth, Submission, Editor, Review, Payment, Admin, Install)
+  views/             HTML shablonlar
+  lang/              uz.php, ru.php, en.php — tarjimalar
+  schema.php         baza sxemasi va boshlang'ich ma'lumotlar
+assets/              CSS, JS, rasmlar (assets/uploads — muqovalar)
+config/config.php    o'rnatuvchi yaratadi (gitga kirmaydi)
+storage/             baza, maqola fayllari, loglar (brauzerdan yopiq)
+tests/e2e_smoke.py   to'liq jarayon testi
+```
+
+## Test
+
+Toza o'rnatilgan saytda:
+
+```bash
+python3 tests/e2e_smoke.py http://127.0.0.1:8080 admin@email.uz parol
+```
+
+Test 90 ta tekshiruvni bajaradi: ochiq sahifalar (3 tilda), ro'yxatdan o'tish, maqola yuborish, taqriz,
+qaror, to'lov, nashr, Google Scholar teglari, qidiruv, huquqlar.
+
+## Tarjima qo'shish yoki matnni o'zgartirish
+
+Barcha interfeys matnlari `app/lang/*.php` fayllarida. Jurnal, sahifa va xizmat matnlari admin paneldan
+uch tilda kiritiladi.
+
+## Keyingi qadamlar
+
+[docs/ROADMAP.md](docs/ROADMAP.md) ga qarang: Click/Payme integratsiyasi, parolni email orqali tiklash,
+Crossref DOI eksporti, OAI-PMH va boshqalar.

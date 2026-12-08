@@ -1,0 +1,12 @@
+/config/config.php
+/storage/db/*
+/storage/uploads/*
+/storage/logs/*
+/assets/uploads/*
+!/storage/db/.gitkeep
+!/storage/uploads/.gitkeep
+!/storage/logs/.gitkeep
+!/assets/uploads/.gitkeep
+!/assets/uploads/.htaccess
+.DS_Store
+/node_modules
