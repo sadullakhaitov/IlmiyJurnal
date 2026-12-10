@@ -99,6 +99,7 @@ final class InstallController
                     ]);
                 }
             });
+            save_setting('schema_version', (string)SCHEMA_VERSION); // seed'dan keyin: seed bo'sh settings jadvalini kutadi
         } catch (Throwable $e) {
             error_log((string)$e);
             return [t('install.db_error') . ' ' . $e->getMessage()];

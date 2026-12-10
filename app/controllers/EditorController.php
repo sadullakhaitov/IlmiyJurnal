@@ -68,7 +68,7 @@ final class EditorController
         if (!$s) {
             abort(404);
         }
-        if (!Auth::canEditJournal((int)$s['journal_id'])) {
+        if (!Auth::canManageSubmission($s)) {
             abort(403);
         }
         return $s;
@@ -87,7 +87,7 @@ final class EditorController
             back('/submission/' . $s['id']);
         }
         $exists = DB::val(
-            "SELECT COUNT(*) FROM reviews WHERE submission_id = ? AND reviewer_id = ? AND status IN ('pending', 'completed')",
+            "SELECT COUNT(*) FROM reviews WHERE submission_id = ? AND reviewer_id = ? AND status = 'pending'",
             [$s['id'], $reviewer['id']]
         );
         if ($exists) {
@@ -140,6 +140,9 @@ final class EditorController
         $note = mb_substr((string)input('note'), 0, 5000);
         DB::update('submissions', ['status' => $to, 'updated_at' => now()], 'id = ?', [$s['id']]);
         Workflow::log((int)$s['id'], 'decision_' . $to, $note);
+        if (in_array($to, ['accepted', 'rejected'], true)) {
+            Workflow::cancelPendingReviews((int)$s['id']);
+        }
 
         if ($to === 'accepted' && (float)$s['fee'] > 0) {
             $existing = DB::one(

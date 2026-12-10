@@ -111,4 +111,16 @@ final class Auth
         $ids = self::editorJournalIds();
         return $ids === null || in_array($journalId, $ids, true);
     }
+
+    /**
+     * Maqolani muharrir sifatida boshqarish huquqi. Muharrir o'z maqolasini boshqara olmaydi
+     * (manfaatlar to'qnashuvi); admin bundan mustasno, aks holda yolg'iz admin o'z maqolasida qolib ketadi.
+     */
+    public static function canManageSubmission(array $submission): bool
+    {
+        if (!self::isEditor() || !self::canEditJournal((int)$submission['journal_id'])) {
+            return false;
+        }
+        return self::isAdmin() || (int)$submission['user_id'] !== self::id();
+    }
 }

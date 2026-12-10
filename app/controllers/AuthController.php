@@ -16,17 +16,21 @@ final class AuthController
         $email = mb_strtolower((string)input('email'));
         $password = (string)($_POST['password'] ?? '');
 
-        // Oddiy himoya: sessiya bo'yicha 10 daqiqada 10 ta urinish.
-        $attempts = array_filter($_SESSION['login_attempts'] ?? [], fn($t) => $t > time() - 600);
-        if (count($attempts) >= 10) {
+        // Parol terib ko'rishdan himoya: 10 daqiqada bitta email uchun 10 ta, bitta IP uchun 30 ta xato urinish.
+        // Hisob bazada yuritiladi (sessiya emas), shuning uchun cookie'ni o'chirish yordam bermaydi.
+        $ip = mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+        $since = date('Y-m-d H:i:s', time() - 600);
+        $byEmail = (int)DB::val('SELECT COUNT(*) FROM login_attempts WHERE email = ? AND created_at > ?', [$email, $since]);
+        $byIp = (int)DB::val('SELECT COUNT(*) FROM login_attempts WHERE ip = ? AND created_at > ?', [$ip, $since]);
+        if ($byEmail >= 10 || $byIp >= 30) {
             view('auth/login', ['title' => t('auth.login'), 'errors' => [t('auth.too_many')]]);
             return;
         }
 
         $user = DB::one('SELECT * FROM users WHERE email = ?', [$email]);
         if (!$user || !password_verify($password, $user['password'])) {
-            $attempts[] = time();
-            $_SESSION['login_attempts'] = $attempts;
+            DB::delete('login_attempts', 'created_at < ?', [date('Y-m-d H:i:s', time() - 86400)]);
+            DB::insert('login_attempts', ['ip' => $ip, 'email' => mb_substr($email, 0, 191), 'created_at' => now()]);
             view('auth/login', ['title' => t('auth.login'), 'errors' => [t('auth.invalid')]]);
             return;
         }
@@ -37,7 +41,7 @@ final class AuthController
         if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
             DB::update('users', ['password' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [$user['id']]);
         }
-        unset($_SESSION['login_attempts']);
+        DB::delete('login_attempts', 'email = ?', [$email]);
         Auth::login($user);
         $to = $_SESSION['intended'] ?? '';
         unset($_SESSION['intended']);

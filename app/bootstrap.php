@@ -43,4 +43,5 @@ if (PHP_SAPI !== 'cli') {
 
 if ($GLOBALS['config']) {
     DB::connect($GLOBALS['config']['db']);
+    schema_upgrade();
 }

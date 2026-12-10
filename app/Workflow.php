@@ -24,6 +24,9 @@ final class Workflow
         'withdrawn' => [],
     ];
 
+    /** Taqriz yuborish mumkin bo'lgan maqola holatlari. */
+    public const REVIEWABLE = ['submitted', 'under_review', 'revision'];
+
     public const PAYMENT_STATUSES = ['awaiting', 'pending', 'paid', 'rejected'];
     public const ORDER_STATUSES = ['new', 'in_progress', 'done', 'cancelled'];
     public const RECOMMENDATIONS = ['accept', 'minor', 'major', 'reject'];
@@ -61,6 +64,19 @@ final class Workflow
             'note' => $note,
             'created_at' => now(),
         ]);
+    }
+
+    /** Maqola yopilganda (rad, qabul, qaytarib olish) kutilayotgan taqrizlarni bekor qiladi. */
+    public static function cancelPendingReviews(int $submissionId): void
+    {
+        $pending = DB::all("SELECT id, reviewer_id FROM reviews WHERE submission_id = ? AND status = 'pending'", [$submissionId]);
+        foreach ($pending as $r) {
+            DB::update('reviews', ['status' => 'cancelled', 'completed_at' => now()], 'id = ?', [$r['id']]);
+            notify((int)$r['reviewer_id'], t('notify.review_cancelled', ['id' => $submissionId]));
+        }
+        if ($pending) {
+            self::log($submissionId, 'review_cancelled');
+        }
     }
 
     /** Maqola uchun to'lov kerakmi va holati qanday. */

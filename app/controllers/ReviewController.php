@@ -24,7 +24,7 @@ final class ReviewController
         }
         $isReviewer = (int)$r['reviewer_id'] === Auth::id();
         $s = DB::one('SELECT * FROM submissions WHERE id = ?', [$r['submission_id']]);
-        $isEditor = Auth::isEditor() && Auth::canEditJournal((int)$s['journal_id']);
+        $isEditor = Auth::canManageSubmission($s);
         if (!$isReviewer && !$isEditor) {
             abort(403);
         }
@@ -58,6 +58,10 @@ final class ReviewController
         [$r, $s, $isReviewer] = self::load((int)$id);
         if (!$isReviewer || $r['status'] !== 'pending') {
             abort(403);
+        }
+        if (!in_array($s['status'], Workflow::REVIEWABLE, true)) {
+            flash('error', t('review.closed'));
+            redirect(url('/reviews'));
         }
         $rec = (string)input('recommendation');
         $commentsAuthor = mb_substr((string)input('comments_author'), 0, 20000);
@@ -128,7 +132,7 @@ final class ReviewController
         }
         $s = DB::one('SELECT * FROM submissions WHERE id = ?', [$r['submission_id']]);
         $allowed = (int)$r['reviewer_id'] === Auth::id()
-            || (Auth::isEditor() && Auth::canEditJournal((int)$s['journal_id']))
+            || Auth::canManageSubmission($s)
             || ((int)$s['user_id'] === Auth::id() && $r['status'] === 'completed'
                 && in_array($s['status'], ['revision', 'accepted', 'rejected', 'published'], true));
         if (!$allowed) {
