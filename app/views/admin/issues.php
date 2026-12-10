@@ -1,6 +1,6 @@
 <div class="toolbar">
   <form method="get" action="<?= e(url('/admin/issues')) ?>" class="filter-bar">
-    <select name="journal" onchange="this.form.submit()" aria-label="<?= e(t('field.journal')) ?>">
+    <select name="journal" data-autosubmit aria-label="<?= e(t('field.journal')) ?>">
       <option value=""><?= e(t('search.all_journals')) ?></option>
       <?php foreach ($journals as $j): ?><option value="<?= (int)$j['id'] ?>" <?= $journalId === (int)$j['id'] ? 'selected' : '' ?>><?= e(tr($j, 'title')) ?></option><?php endforeach; ?>
     </select>

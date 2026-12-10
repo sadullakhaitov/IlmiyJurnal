@@ -132,7 +132,7 @@ final class SubmissionController
             abort(404);
         }
         $isOwner = (int)$s['user_id'] === Auth::id();
-        $isEditor = Auth::isEditor() && Auth::canEditJournal((int)$s['journal_id']);
+        $isEditor = Auth::canManageSubmission($s);
         if (!$isOwner && !$isEditor) {
             abort(403);
         }
@@ -215,6 +215,7 @@ final class SubmissionController
         }
         DB::update('submissions', ['status' => 'withdrawn', 'updated_at' => now()], 'id = ?', [$s['id']]);
         Workflow::log((int)$s['id'], 'withdrawn');
+        Workflow::cancelPendingReviews((int)$s['id']);
         flash('success', t('submission.withdrawn'));
         redirect(url('/submission/' . $s['id']));
     }
@@ -228,10 +229,10 @@ final class SubmissionController
             abort(404);
         }
         $s = DB::one('SELECT * FROM submissions WHERE id = ?', [$f['submission_id']]);
-        $allowed = (int)$s['user_id'] === Auth::id()
-            || (Auth::isEditor() && Auth::canEditJournal((int)$s['journal_id']));
+        $allowed = (int)$s['user_id'] === Auth::id() || Auth::canManageSubmission($s);
+        $asReviewer = false;
         if (!$allowed && in_array($f['kind'], ['manuscript', 'revision'], true)) {
-            $allowed = (bool)DB::val(
+            $allowed = $asReviewer = (bool)DB::val(
                 "SELECT COUNT(*) FROM reviews WHERE submission_id = ? AND reviewer_id = ? AND status <> 'declined' AND status <> 'cancelled'",
                 [$s['id'], Auth::id()]
             );
@@ -239,6 +240,10 @@ final class SubmissionController
         if (!$allowed) {
             abort(403);
         }
-        send_file(upload_path($f['stored_name']), (string)$f['original_name']);
+        // Yashirin taqriz: taqrizchiga asl fayl nomi (unda muallif ismi bo'lishi mumkin) ko'rsatilmaydi.
+        $name = $asReviewer
+            ? $f['kind'] . '-' . $s['id'] . '-' . $f['id'] . '.' . strtolower(pathinfo((string)$f['stored_name'], PATHINFO_EXTENSION))
+            : (string)$f['original_name'];
+        send_file(upload_path($f['stored_name']), $name);
     }
 }

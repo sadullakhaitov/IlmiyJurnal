@@ -10,7 +10,7 @@ $uriPath = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) 
 
 // PHP o'rnatilgan serveri (php -S) uchun: statik fayllarni to'g'ridan-to'g'ri berish, ichki papkalarni yopish.
 if (PHP_SAPI === 'cli-server') {
-    if (preg_match('#^/(app|config|storage|docs|tests)(/|$)#', $uriPath) || str_starts_with(basename($uriPath), '.')) {
+    if (preg_match('#^/(app|config|storage|docs|tests|tools|docker)(/|$)#', $uriPath) || str_starts_with(basename($uriPath), '.')) {
         http_response_code(403);
         exit('Forbidden');
     }
@@ -28,6 +28,11 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+// Content-Security-Policy: skriptlar faqat o'z saytimizdan; inline skript va begona formalar taqiqlanadi.
+// Rasmlar uchun https: ruxsat — admin sahifalarga tashqi rasm qo'yishi mumkin.
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    . "img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; "
+    . "form-action 'self'; frame-ancestors 'self'");
 
 try {
     // O'rnatilmagan bo'lsa — o'rnatish ustasiga.

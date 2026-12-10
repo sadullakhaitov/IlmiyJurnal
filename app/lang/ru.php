@@ -146,6 +146,7 @@ return [
     'review.recommendation' => 'Рекомендация', 'review.for_author' => 'Комментарии для автора', 'review.for_editor' => 'Комментарий только для редактора',
     'review.for_editor_hint' => 'Не показывается автору.', 'review.file' => 'Файл рецензии', 'review.submit' => 'Отправить рецензию',
     'review.decline' => 'Отказаться от рецензирования', 'review.decline_confirm' => 'Отказаться от рецензирования?',
+    'review.closed' => 'Рецензирование этой статьи закрыто (статья отклонена, принята или отозвана).',
     'review.thanks' => 'Спасибо! Ваша рецензия принята.', 'review.your_review' => 'Ваша рецензия', 'review.reviewer_n' => 'Рецензент {n}',
 
     'editor.assign_reviewer' => 'Назначить рецензента', 'editor.reviewer' => 'Рецензент', 'editor.assign' => 'Назначить',

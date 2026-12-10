@@ -188,9 +188,10 @@ final class PublicController
         $journalId = input_int('journal');
         $result = ['items' => [], 'page' => 1, 'pages' => 1, 'total' => 0];
         if (mb_strlen($q) >= 2) {
-            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
-            $where = "s.status = 'published' AND j.active = 1 AND (s.title LIKE ? ESCAPE '\\' OR s.title_en LIKE ? ESCAPE '\\'
-                OR s.abstract LIKE ? ESCAPE '\\' OR s.keywords LIKE ? ESCAPE '\\' OR s.keywords_en LIKE ? ESCAPE '\\' OR s.authors LIKE ? ESCAPE '\\')";
+            // '!' belgisi ESCAPE sifatida: SQLite va MySQL'da bir xil ishlaydi (teskari chiziq MySQL'da sintaksis xatosi beradi).
+            $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
+            $where = "s.status = 'published' AND j.active = 1 AND (s.title LIKE ? ESCAPE '!' OR s.title_en LIKE ? ESCAPE '!'
+                OR s.abstract LIKE ? ESCAPE '!' OR s.keywords LIKE ? ESCAPE '!' OR s.keywords_en LIKE ? ESCAPE '!' OR s.authors LIKE ? ESCAPE '!')";
             $params = array_fill(0, 6, $like);
             if ($journalId) {
                 $where .= ' AND s.journal_id = ?';

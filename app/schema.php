@@ -153,6 +153,11 @@ function schema_tables(): array
             sort INTEGER NOT NULL DEFAULT 0,
             updated_at VARCHAR(19)',
 
+        'login_attempts' => '{ID},
+            ip VARCHAR(45) NOT NULL,
+            email VARCHAR(191) NOT NULL,
+            created_at VARCHAR(19) NOT NULL',
+
         'notifications' => '{ID},
             user_id INTEGER NOT NULL,
             message TEXT NOT NULL,
@@ -181,7 +186,22 @@ function schema_indexes(): array
         'CREATE INDEX ix_payments_user ON payments (user_id)',
         'CREATE INDEX ix_payments_sub ON payments (submission_id)',
         'CREATE INDEX ix_notif_user ON notifications (user_id, is_read)',
+        'CREATE INDEX ix_login_ip ON login_attempts (ip, created_at)',
+        'CREATE INDEX ix_login_email ON login_attempts (email, created_at)',
     ];
+}
+
+/** Sxema versiyasi: yangi jadval/indeks qo'shilganda oshiriladi, mavjud saytlar avtomatik yangilanadi. */
+const SCHEMA_VERSION = 2;
+
+/** O'rnatilgan saytda sxemani yangilaydi (CREATE ... IF NOT EXISTS — xavfsiz, takroriy ishga tushirsa bo'ladi). */
+function schema_upgrade(): void
+{
+    if ((int)setting('schema_version', '1') >= SCHEMA_VERSION) {
+        return;
+    }
+    schema_install();
+    save_setting('schema_version', (string)SCHEMA_VERSION);
 }
 
 function schema_install(): void

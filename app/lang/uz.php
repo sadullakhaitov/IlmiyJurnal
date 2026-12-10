@@ -147,6 +147,7 @@ return [
     'review.recommendation' => 'Tavsiya', 'review.for_author' => 'Muallif uchun izohlar', 'review.for_editor' => 'Faqat muharrir uchun izoh',
     'review.for_editor_hint' => "Muallifga ko'rsatilmaydi.", 'review.file' => 'Taqriz fayli', 'review.submit' => 'Taqrizni yuborish',
     'review.decline' => 'Taqrizdan voz kechish', 'review.decline_confirm' => 'Taqrizdan voz kechmoqchimisiz?',
+    'review.closed' => "Bu maqola bo'yicha taqriz yopilgan (maqola rad etilgan, qabul qilingan yoki qaytarib olingan).",
     'review.thanks' => 'Rahmat! Taqrizingiz qabul qilindi.', 'review.your_review' => 'Sizning taqrizingiz', 'review.reviewer_n' => 'Taqrizchi {n}',
 
     'editor.assign_reviewer' => 'Taqrizchi tayinlash', 'editor.reviewer' => 'Taqrizchi', 'editor.assign' => 'Tayinlash',

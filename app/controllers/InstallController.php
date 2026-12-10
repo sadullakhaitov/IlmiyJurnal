@@ -84,12 +84,23 @@ final class InstallController
             $db['path'] = STORAGE . '/db/ilmiyjurnal.sqlite';
         }
 
+        return self::run($db, $name, $email, $password, !empty($_POST['demo']));
+    }
+
+    /**
+     * Bazani yaratadi, boshlang'ich ma'lumotlarni yozadi va config/config.php ni saqlaydi.
+     * Veb-o'rnatuvchi ham, avtomatik o'rnatish skripti (tools/auto_install.php, Docker) ham shuni chaqiradi.
+     * @return string[] xatolar (bo'sh bo'lsa — muvaffaqiyatli)
+     */
+    public static function run(array $db, string $name, string $email, string $password, bool $demo, string $url = ''): array
+    {
+        $driver = $db['driver'];
         try {
             DB::connect($db);
             schema_install(); // MySQL'da DDL tranzaksiyani yopib qo'yadi, shuning uchun alohida
-            DB::transaction(function () use ($name, $email, $password) {
+            DB::transaction(function () use ($name, $email, $password, $demo) {
                 if (!DB::val('SELECT COUNT(*) FROM settings')) {
-                    schema_seed(!empty($_POST['demo']));
+                    schema_seed($demo);
                 }
                 if (!DB::val('SELECT COUNT(*) FROM users WHERE email = ?', [$email])) {
                     DB::insert('users', [
@@ -99,6 +110,7 @@ final class InstallController
                     ]);
                 }
             });
+            save_setting('schema_version', (string)SCHEMA_VERSION); // seed'dan keyin: seed bo'sh settings jadvalini kutadi
         } catch (Throwable $e) {
             error_log((string)$e);
             return [t('install.db_error') . ' ' . $e->getMessage()];
@@ -108,7 +120,7 @@ final class InstallController
             @mkdir(ROOT . '/assets/uploads', 0775, true);
         }
         $config = [
-            'url' => '',
+            'url' => rtrim($url, '/'),
             'debug' => false,
             'upload_max_mb' => 20,
             'db' => $db,

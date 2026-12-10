@@ -94,7 +94,7 @@ ok(anon.get('/storage/db/ilmiyjurnal.sqlite').status_code == 403, 'database is n
 r = anon.get('/uz/dashboard', follow=False)
 ok(r.status_code == 302 and '/login' in r.headers['Location'], 'dashboard requires login')
 r = anon.s.post(BASE + '/uz/login', data={'email': 'x', 'password': 'y'})
-ok(r.status_code == 419, 'POST without CSRF is rejected')
+ok(r.status_code == 403 and 'Sessiya muddati' in r.text, 'POST without CSRF is rejected')
 
 print('2. Admin: jurnalga to\'lov belgilash, taqrizchi roli')
 admin = Client().login(ADMIN_EMAIL, ADMIN_PASS)
@@ -211,5 +211,57 @@ ok('Plagiatga tekshirish' in admin.get('/uz/admin/orders').text, 'admin sees ord
 print('11. Bildirishnomalar')
 n = author.get('/uz/notifications').text
 ok('chop etildi' in n, 'author notified about publication')
+
+print('12. Tuzatilgan xatolar (regressiya)')
+r = author.post('/uz/submit', {
+    'journal_id': jid, 'language': 'uz', 'title': f'Ikkinchi maqola {RUN}',
+    'abstract': 'Ikkinchi bosqich taqrizini tekshirish uchun yuborilgan sinov maqolasi annotatsiyasi. ' * 2,
+    'keywords': 'sinov', 'author_name[]': ['Muallif Test'], 'agree': '1',
+}, files={'manuscript': ('Muallif_Test_maqola.pdf', PDF, 'application/pdf')})
+sid2 = re.search(r'/uz/submission/(\d+)$', r.url).group(1)
+fid2 = re.search(r'href="/uz/file/(\d+)"', r.text).group(1)
+admin.post(f'/uz/submission/{sid2}/assign', {'reviewer_id': rid}, page=f'/uz/submission/{sid2}')
+cd = reviewer.get(f'/uz/file/{fid2}').headers.get('Content-Disposition', '')
+ok('Muallif_Test' not in cd, 'blind review: original file name hidden from reviewer')
+ok('Muallif_Test' in author.get(f'/uz/file/{fid2}').headers.get('Content-Disposition', ''), 'author still gets original file name')
+rev2 = max(map(int, re.findall(r'href="/uz/review/(\d+)"', reviewer.get('/uz/reviews').text)))
+reviewer.post(f'/uz/review/{rev2}', {'recommendation': 'major', 'comments_author': 'Jiddiy tuzatishlar kerak, metodikani yoritib bering.'})
+admin.post(f'/uz/submission/{sid2}/decision', {'decision': 'revision'}, page=f'/uz/submission/{sid2}')
+author.post(f'/uz/submission/{sid2}/revision', {'note': 'v2'}, files={'revision': ('v2.pdf', PDF, 'application/pdf')}, page=f'/uz/submission/{sid2}')
+r = admin.post(f'/uz/submission/{sid2}/assign', {'reviewer_id': rid}, page=f'/uz/submission/{sid2}')
+ok('allaqachon' not in r.text and 'Taqrizda' in r.text, 'same reviewer can be assigned again after revision')
+rev3 = max(map(int, re.findall(r'href="/uz/review/(\d+)"', reviewer.get('/uz/reviews').text)))
+ok(rev3 > rev2, 'second-round review created')
+admin.post(f'/uz/submission/{sid2}/decision', {'decision': 'rejected'}, page=f'/uz/submission/{sid2}')
+ok('name="recommendation"' not in reviewer.get(f'/uz/review/{rev3}').text, 'pending review cancelled when submission rejected')
+
+users = admin.get('/uz/admin/users', params={'q': f'stranger{RUN}'}).text
+eid = re.search(r'href="/uz/admin/users/(\d+)"', users).group(1)
+admin.post(f'/uz/admin/users/{eid}', {'name': 'Begona Test', 'is_editor': '1', 'active': '1', 'journals[]': [jid]})
+r = stranger.post('/uz/submit', {
+    'journal_id': jid, 'language': 'uz', 'title': f'Muharrirning o\'z maqolasi {RUN}',
+    'abstract': 'Muharrir o\'z maqolasi bo\'yicha qaror chiqara olmasligini tekshiruvchi sinov annotatsiyasi.',
+    'keywords': 'sinov', 'author_name[]': ['Begona Test'], 'agree': '1',
+}, files={'manuscript': ('m.pdf', PDF, 'application/pdf')})
+sid3 = re.search(r'/uz/submission/(\d+)$', r.url).group(1)
+ok('name="decision"' not in r.text, 'editor sees no decision form on own submission')
+r = stranger.post(f'/uz/submission/{sid3}/decision', {'decision': 'accepted'}, page=f'/uz/submission/{sid3}')
+ok(r.status_code == 403, 'editor cannot decide own submission')
+
+r = admin.post('/uz/admin/pages/new', {
+    'title_uz': f'XSS sinov {RUN}', 'slug': f'xss-{RUN}', 'in_footer': '1', 'sort': '0',
+    'body_uz': '<p>Matn</p><a href="https://buxdu.uz">BuxDU</a><a href="jav&#x61;script:alert(1)">x</a><img src=x onerror=alert(2)>'
+               '<meta http-equiv="refresh" content="0;url=https://evil.example"><svg/onload=alert(1)>',
+}, page='/uz/admin/pages/new')
+pg = anon.get(f'/uz/page/xss-{RUN}')
+body = pg.text.split('class="prose"', 1)[1].split('</div>', 1)[0]
+ok('<p>Matn</p>' in body and 'href="https://buxdu.uz"' in body, 'safe HTML kept')
+ok('onload' not in body and 'onerror' not in body and 'javascript' not in body.lower() and 'refresh' not in body, 'dangerous HTML removed')
+ok("script-src 'self'" in pg.headers.get('Content-Security-Policy', ''), 'Content-Security-Policy header')
+
+for i in range(10):
+    Client().post('/uz/login', {'email': f'stranger{RUN}@test.uz', 'password': f'wrong{i}'})
+r = Client().post('/uz/login', {'email': f'stranger{RUN}@test.uz', 'password': 'password1'})
+ok('/uz/dashboard' not in r.url and 'Juda ko' in r.text, 'login throttled across fresh sessions')
 
 print(f'\nHAMMASI O\'TDI: {passed} ta tekshiruv')

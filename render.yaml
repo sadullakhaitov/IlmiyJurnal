@@ -1,0 +1,19 @@
+# Render.com Blueprint: "Deploy to Render" tugmasi shu faylni o'qiydi.
+# Bepul tarif: 15 daqiqa ishlatilmasa sayt "uxlaydi" (keyingi ochilishda ~1 daqiqa kutiladi),
+# disk doimiy emas — qayta ishga tushganda ma'lumotlar tozalanadi. Ko'rgazma (demo) uchun mos.
+services:
+  - type: web
+    name: ilmiyjurnal
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        value: Administrator
+      - key: DEMO_DATA
+        value: "1"

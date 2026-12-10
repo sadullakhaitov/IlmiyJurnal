@@ -146,6 +146,7 @@ return [
     'review.recommendation' => 'Recommendation', 'review.for_author' => 'Comments for the author', 'review.for_editor' => 'Confidential comments for the editor',
     'review.for_editor_hint' => 'Not shown to the author.', 'review.file' => 'Review file', 'review.submit' => 'Submit review',
     'review.decline' => 'Decline to review', 'review.decline_confirm' => 'Decline this review?',
+    'review.closed' => 'Review for this submission is closed (it was rejected, accepted or withdrawn).',
     'review.thanks' => 'Thank you! Your review has been received.', 'review.your_review' => 'Your review', 'review.reviewer_n' => 'Reviewer {n}',
 
     'editor.assign_reviewer' => 'Assign reviewer', 'editor.reviewer' => 'Reviewer', 'editor.assign' => 'Assign',
