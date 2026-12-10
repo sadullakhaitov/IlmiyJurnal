@@ -58,6 +58,11 @@
     }
   });
 
+  // Tanlov o'zgarganda formani yuborish: <select data-autosubmit> (CSP tufayli inline onchange ishlatilmaydi)
+  $$('[data-autosubmit]').forEach(function (el) {
+    el.addEventListener('change', function () { if (el.form) el.form.submit(); });
+  });
+
   // O'rnatuvchi: MySQL maydonlari
   $$('input[name="driver"]').forEach(function (r) {
     r.addEventListener('change', function () {

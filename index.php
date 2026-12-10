@@ -28,6 +28,11 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+// Content-Security-Policy: skriptlar faqat o'z saytimizdan; inline skript va begona formalar taqiqlanadi.
+// Rasmlar uchun https: ruxsat — admin sahifalarga tashqi rasm qo'yishi mumkin.
+header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    . "img-src 'self' data: https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; "
+    . "form-action 'self'; frame-ancestors 'self'");
 
 try {
     // O'rnatilmagan bo'lsa — o'rnatish ustasiga.

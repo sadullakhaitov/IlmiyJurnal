@@ -302,15 +302,109 @@ function slugify(string $s): string
     return trim((string)$s, '-') ?: 'item';
 }
 
-/** Ishonchli HTML'dagi xavfli qismlarni olib tashlaydi (admin kiritgan matnlar uchun qo'shimcha himoya). */
+/**
+ * Admin kiritgan HTML'ni oq ro'yxat (allowlist) asosida tozalaydi: faqat ruxsat etilgan teglar va atributlar qoladi,
+ * havolalarda faqat xavfsiz sxemalar (http, https, mailto, tel, nisbiy manzil). Qolgan hamma narsa olib tashlanadi.
+ * DOM kengaytmasi bo'lmasa, barcha atributlar o'chirilib, faqat ruxsat etilgan teglar qoldiriladi.
+ */
 function safe_html(?string $html): string
 {
-    $html = (string)$html;
-    $html = preg_replace('#<(script|style|iframe|object|embed)\b[^>]*>.*?</\1>#is', '', $html);
-    $html = preg_replace('#<(script|iframe|object|embed)\b[^>]*/?>#i', '', $html);
-    $html = preg_replace('#\son\w+\s*=\s*("[^"]*"|\'[^\']*\'|[^\s>]+)#i', '', $html);
-    $html = preg_replace('#(href|src)\s*=\s*(["\']?)\s*javascript:#i', '$1=$2#', $html);
-    return (string)$html;
+    $html = trim((string)$html);
+    if ($html === '') {
+        return '';
+    }
+    $allowed = [
+        'p' => [], 'br' => [], 'hr' => [], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [],
+        'sub' => [], 'sup' => [], 'small' => [], 'mark' => [], 'blockquote' => [], 'code' => [], 'pre' => [],
+        'h2' => [], 'h3' => [], 'h4' => [], 'h5' => [], 'h6' => [], 'ul' => [], 'ol' => ['start', 'type'], 'li' => [],
+        'dl' => [], 'dt' => [], 'dd' => [], 'div' => [], 'span' => [], 'figure' => [], 'figcaption' => [],
+        'table' => [], 'thead' => [], 'tbody' => [], 'tfoot' => [], 'tr' => [], 'caption' => [],
+        'th' => ['colspan', 'rowspan', 'scope'], 'td' => ['colspan', 'rowspan'],
+        'a' => ['href', 'title', 'target', 'rel'], 'img' => ['src', 'alt', 'title', 'width', 'height'],
+    ];
+    $global = ['class', 'id', 'lang', 'dir'];
+    // Mazmuni bilan birga o'chiriladigan teglar.
+    $drop = ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'form', 'input', 'button', 'select',
+        'textarea', 'template', 'noscript', 'meta', 'link', 'base', 'frame', 'frameset', 'applet', 'head', 'title'];
+
+    if (!class_exists(DOMDocument::class)) {
+        $html = preg_replace('#<(' . implode('|', $drop) . ')\b[^>]*>.*?</\1\s*>#is', '', $html);
+        $html = strip_tags((string)$html, array_keys($allowed));
+        return (string)preg_replace('#<(\w+)\b[^>]*?(/?)>#', '<$1$2>', $html);
+    }
+
+    $doc = new DOMDocument('1.0', 'UTF-8');
+    $prev = libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8"><div id="__safe_root">' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    $root = $doc->getElementById('__safe_root') ?? $doc->getElementsByTagName('div')->item(0);
+    if (!$root) {
+        return '';
+    }
+
+    $safeUrl = function (string $url, bool $image): bool {
+        // Brauzerlar sxema ichidagi bo'shliq va boshqaruv belgilarini e'tiborsiz qoldiradi, shuning uchun avval olib tashlaymiz.
+        $url = (string)preg_replace('/[\x00-\x20\x7f]+/', '', html_entity_decode($url, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($url === '') {
+            return false;
+        }
+        if (!preg_match('#^([a-z][a-z0-9+.-]*):#i', $url, $m)) {
+            return true; // nisbiy manzil, #langar yoki //domen
+        }
+        return in_array(strtolower($m[1]), $image ? ['http', 'https'] : ['http', 'https', 'mailto', 'tel'], true);
+    };
+
+    $clean = function (DOMNode $node) use (&$clean, $allowed, $global, $drop, $safeUrl): void {
+        for ($child = $node->firstChild; $child !== null; $child = $next) {
+            $next = $child->nextSibling;
+            if ($child instanceof DOMText) {
+                continue;
+            }
+            if (!$child instanceof DOMElement) {
+                $node->removeChild($child); // izohlar, CDATA, PI
+                continue;
+            }
+            $tag = strtolower($child->nodeName);
+            if (in_array($tag, $drop, true)) {
+                $node->removeChild($child);
+                continue;
+            }
+            $clean($child);
+            if (!isset($allowed[$tag])) {
+                // Noma'lum teg: o'zini olib tashlab, ichidagi matnni saqlaymiz.
+                while ($child->firstChild) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+                continue;
+            }
+            $keep = array_merge($global, $allowed[$tag]);
+            foreach (iterator_to_array($child->attributes) as $attr) {
+                $name = strtolower($attr->nodeName);
+                $ok = in_array($name, $keep, true);
+                if ($ok && ($name === 'href' || $name === 'src')) {
+                    $ok = $safeUrl($attr->nodeValue, $name === 'src');
+                }
+                if ($ok && $name === 'target') {
+                    $ok = in_array($attr->nodeValue, ['_blank', '_self'], true);
+                }
+                if (!$ok) {
+                    $child->removeAttribute($attr->nodeName);
+                }
+            }
+            if ($tag === 'a' && $child->getAttribute('target') === '_blank') {
+                $child->setAttribute('rel', 'noopener noreferrer');
+            }
+        }
+    };
+    $clean($root);
+
+    $out = '';
+    foreach ($root->childNodes as $n) {
+        $out .= $doc->saveHTML($n);
+    }
+    return $out;
 }
 
 /** Oddiy matnni paragraflarga ajratib xavfsiz HTML qiladi. */
@@ -387,6 +481,7 @@ function send_file(string $path, string $downloadName, bool $inline = false): ne
         'png' => 'image/png', 'webp' => 'image/webp', 'rtf' => 'application/rtf', 'odt' => 'application/vnd.oasis.opendocument.text',
         'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
     $fallback = preg_replace('/[^A-Za-z0-9._-]+/', '_', $downloadName) ?: 'file.' . $ext;
+    header_remove('Content-Security-Policy'); // brauzerning o'rnatilgan PDF ko'ruvchisiga xalaqit bermasligi uchun
     header('Content-Type: ' . ($types[$ext] ?? 'application/octet-stream'));
     header('Content-Length: ' . filesize($path));
     header('X-Content-Type-Options: nosniff');

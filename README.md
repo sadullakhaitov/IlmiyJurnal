@@ -84,8 +84,8 @@ Toza o'rnatilgan saytda:
 python3 tests/e2e_smoke.py http://127.0.0.1:8080 admin@email.uz parol
 ```
 
-Test 90 ta tekshiruvni bajaradi: ochiq sahifalar (3 tilda), ro'yxatdan o'tish, maqola yuborish, taqriz,
-qaror, to'lov, nashr, Google Scholar teglari, qidiruv, huquqlar.
+Test 101 ta tekshiruvni bajaradi: ochiq sahifalar (3 tilda), ro'yxatdan o'tish, maqola yuborish, taqriz,
+qaror, to'lov, nashr, Google Scholar teglari, qidiruv, huquqlar, yashirin taqriz, HTML tozalash va login cheklovi.
 
 ## Tarjima qo'shish yoki matnni o'zgartirish
 
