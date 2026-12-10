@@ -3,6 +3,12 @@
 Platforma oddiy PHP hostingda ishlaydi: PHP 8.1+, `pdo_sqlite` yoki `pdo_mysql`, `mbstring` va Apache
 (`.htaccess` bilan) kerak.
 
+## 0-variant: Render (bir bosishda, ko'rsatish uchun)
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/sadullakhaitov/IlmiyJurnal/tree/claude/project-thread-gbtpw6) havolasini oching, GitHub bilan kiring, `ADMIN_EMAIL` va `ADMIN_PASSWORD` ni kiriting.
+Sayt Docker orqali (PHP 8.3 + Apache + SQLite) yig'iladi va avtomatik o'rnatiladi. Bepul tarifda disk doimiy emas,
+shuning uchun bu variant demo uchun. Batafsil: README dagi «Bir bosishda internetga chiqarish» bo'limi.
+
 ## 1-variant: InfinityFree (bepul, reklamasiz)
 
 1. https://www.infinityfree.com da ro'yxatdan o'ting va hisob (account) yarating. Bepul subdomen
@@ -35,7 +41,7 @@ server {
     index index.php;
     client_max_body_size 50m;
 
-    location ~ ^/(app|config|storage|docs|tests)/ { deny all; }
+    location ~ ^/(app|config|storage|docs|tests|tools|docker)/ { deny all; }
     location ~ /\. { deny all; }
     location ^~ /assets/uploads/ { location ~ \.php$ { deny all; } }
 

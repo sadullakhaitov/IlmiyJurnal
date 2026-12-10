@@ -36,6 +36,25 @@ php -S 127.0.0.1:8080 index.php
 Brauzerda `http://127.0.0.1:8080` ni oching — o'rnatuvchi chiqadi. SQLite'ni tanlang, administrator
 ma'lumotlarini kiriting va **O'rnatish** tugmasini bosing.
 
+## Bir bosishda internetga chiqarish (Render, bepul)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sadullakhaitov/IlmiyJurnal/tree/claude/project-thread-gbtpw6)
+
+1. Tugmani bosing va Render'ga GitHub hisobingiz bilan kiring.
+2. `ADMIN_EMAIL` va `ADMIN_PASSWORD` (kamida 8 belgi) qiymatlarini kiriting va **Apply / Deploy** ni bosing.
+3. 3–5 daqiqadan so'ng `https://ilmiyjurnal-xxxx.onrender.com` ko'rinishidagi manzil tayyor bo'ladi. Uni boshqalarga yuborish mumkin.
+
+Sayt namuna jurnallar bilan avtomatik o'rnatiladi. Bepul tarif cheklovlari: 15 daqiqa ishlatilmasa sayt «uxlaydi»
+(keyingi ochilish ~1 daqiqa), disk doimiy emas — qayta ishga tushganda kiritilgan ma'lumotlar o'chadi.
+Ko'rsatish (demo) uchun mos; doimiy ishlatish uchun pullik tarif yoki [docs/DEPLOY.md](docs/DEPLOY.md) dagi hostinglardan foydalaning.
+
+Xuddi shu `Dockerfile` istalgan Docker platformasida ishlaydi:
+
+```bash
+docker build -t ilmiyjurnal .
+docker run -p 8080:8080 -e ADMIN_EMAIL=admin@buxdu.uz -e ADMIN_PASSWORD=parol123 ilmiyjurnal
+```
+
 ## Brauzerda sinab ko'rish (GitHub Codespaces)
 
 Kompyuterga hech narsa o'rnatmasdan, to'liq ishlaydigan saytni ochish mumkin:

@@ -10,7 +10,7 @@ $uriPath = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) 
 
 // PHP o'rnatilgan serveri (php -S) uchun: statik fayllarni to'g'ridan-to'g'ri berish, ichki papkalarni yopish.
 if (PHP_SAPI === 'cli-server') {
-    if (preg_match('#^/(app|config|storage|docs|tests)(/|$)#', $uriPath) || str_starts_with(basename($uriPath), '.')) {
+    if (preg_match('#^/(app|config|storage|docs|tests|tools|docker)(/|$)#', $uriPath) || str_starts_with(basename($uriPath), '.')) {
         http_response_code(403);
         exit('Forbidden');
     }

@@ -222,7 +222,8 @@ function verify_csrf(): void
 {
     $sent = (string)($_POST['_csrf'] ?? '');
     if ($sent === '' || !hash_equals(csrf_token(), $sent)) {
-        abort(419, t('error.csrf'));
+        // 419 emas, 403: Apache nostandart holat kodini "500 Internal Server Error" ga aylantirib yuboradi.
+        abort(403, t('error.csrf'));
     }
 }
 

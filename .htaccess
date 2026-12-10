@@ -8,7 +8,7 @@ DirectoryIndex index.php
   # RewriteBase /
 
   # Ichki papkalarga to'g'ridan-to'g'ri kirishni taqiqlash
-  RewriteRule ^(app|config|storage|docs|tests)(/|$) - [F,L]
+  RewriteRule ^(app|config|storage|docs|tests|tools|docker)(/|$) - [F,L]
   RewriteRule (^|/)\. - [F,L]
 
   # Mavjud statik fayllar (assets) to'g'ridan-to'g'ri beriladi

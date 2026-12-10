@@ -94,7 +94,7 @@ ok(anon.get('/storage/db/ilmiyjurnal.sqlite').status_code == 403, 'database is n
 r = anon.get('/uz/dashboard', follow=False)
 ok(r.status_code == 302 and '/login' in r.headers['Location'], 'dashboard requires login')
 r = anon.s.post(BASE + '/uz/login', data={'email': 'x', 'password': 'y'})
-ok(r.status_code == 419, 'POST without CSRF is rejected')
+ok(r.status_code == 403 and 'Sessiya muddati' in r.text, 'POST without CSRF is rejected')
 
 print('2. Admin: jurnalga to\'lov belgilash, taqrizchi roli')
 admin = Client().login(ADMIN_EMAIL, ADMIN_PASS)

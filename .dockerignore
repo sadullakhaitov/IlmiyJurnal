@@ -1,0 +1,12 @@
+.git
+.devcontainer
+tests
+demo-preview
+config/config.php
+storage/db/*.sqlite
+storage/uploads/*
+!storage/uploads/.gitkeep
+storage/logs/*.log
+assets/uploads/*
+!assets/uploads/.gitkeep
+!assets/uploads/.htaccess
